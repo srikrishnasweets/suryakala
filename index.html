@@ -1,1417 +1,1229 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Suryakala Production Report Presentation</title>
-  
-  <!-- Premium Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MM Product Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
-      --bg-primary: #ffffff;
-      --bg-secondary: #f8f9fa;
-      --text-main: #1d1d1f;
-      --text-muted: #86868b;
-      --color-green: #34c759;
-      --color-green-light: #e8f9ec;
-      --color-red: #ff3b30;
-      --color-red-light: #ffebeb;
-      --color-orange: #ff9500;
-      --color-orange-light: #fff5e6;
-      --card-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
-      --font-outfit: 'Outfit', sans-serif;
-      --font-inter: 'Inter', sans-serif;
-      --transition-apple: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1b1f2a;
+      --muted: #5b6475;
+      --line: #e1e6f0;
+      --brand: #0f4aa3;
+      --out: #d32f2f;
+      --low: #ef6c00;
+      --ok: #2e7d32;
+      --excess: #1565c0;
     }
 
     * {
-      margin: 0;
-      padding: 0;
       box-sizing: border-box;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
-      background-color: var(--bg-primary);
-      color: var(--text-main);
-      font-family: var(--font-inter);
-      overflow: hidden;
-    }
-
-    /* Scroll snapping container */
-    .presentation-container {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(180deg, #eef3ff 0%, var(--bg) 45%);
+      color: var(--text);
       height: 100vh;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scrollbar-width: none;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
-    .presentation-container::-webkit-scrollbar {
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: #ffffffcc;
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+
+    .title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--brand);
+      white-space: nowrap;
+    }
+
+    .view-toggle {
+      display: flex;
+      background: #eef2f7;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      margin-left: 20px;
+    }
+
+    .view-toggle button {
+      border: none;
+      background: none;
+      padding: 6px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .view-toggle button.active {
+      background: #fff;
+      color: var(--brand);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .controls {
+      display: flex;
+      gap: 5px;
+      justify-content: flex-end;
+    }
+
+    .controls input,
+    .controls select {
+      border: 1px solid #c9d4ea;
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      min-width: 170px;
+      outline: none;
+    }
+
+    .btn {
+      border: 1px solid #c9d4ea;
+      background: #fff;
+      color: var(--brand);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #edf3ff;
+    }
+
+    .export-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .export-dropdown {
+      position: relative;
+    }
+
+    .export-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      line-height: 1;
+    }
+
+    .export-dropdown summary::-webkit-details-marker {
       display: none;
     }
 
-    section {
-      height: 100vh;
-      width: 100%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      position: relative;
-    }
-
-    /* SECTION 1 - HERO SUMMARY */
-    .hero-section {
-      background: radial-gradient(circle at 95% 5%, rgba(248, 249, 250, 0.9) 0%, #ffffff 100%);
-      display: flex;
-      flex-direction: column;
-      padding: 40px 60px;
-      justify-content: space-between;
-      overflow: hidden;
-    }
-
-    .hero-content-wrapper {
-      display: flex;
-      gap: 50px;
-      flex: 1;
-      align-items: center;
-      margin-top: 20px;
-      margin-bottom: 20px;
-    }
-
-    /* Left Sidebar: Master Image and Previews */
-    .master-sidebar {
-      width: 320px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      flex-shrink: 0;
-      opacity: 0;
-      transform: translateX(-30px);
-      animation: slideRightFade 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards 0.1s;
-    }
-
-    .master-image-container {
-      position: relative;
-      width: 100%;
-      height: 380px;
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
-      border: 1px solid rgba(0, 0, 0, 0.03);
-      cursor: pointer;
-    }
-
-    .master-image-container img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    .master-image-container:hover img {
-      transform: scale(1.05);
-    }
-
-    .preview-thumbnails {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 4px 8px 12px 8px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
-    }
-
-    .preview-thumbnails::-webkit-scrollbar {
-      display: block;
-      height: 5px;
-    }
-
-    .preview-thumbnails::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .preview-thumbnails::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, 0.15);
-      border-radius: 10px;
-    }
-
-    .preview-thumbnails::-webkit-scrollbar-thumb:hover {
-      background: rgba(0, 0, 0, 0.3);
-    }
-
-    .thumb-item {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1.5px solid rgba(0, 0, 0, 0.08);
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
-    }
-
-    .thumb-item:hover {
-      transform: translateY(-4px) scale(1.1);
-      border-color: var(--text-main);
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
-    }
-
-    .thumb-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    /* Right Column: Information & Cards */
-    .info-column {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      justify-content: center;
-    }
-
-    .info-column h1 {
-      font-family: var(--font-outfit);
-      font-size: 2.8rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 24px;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: slideUpFade 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards 0.2s;
-    }
-
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      width: 100%;
-    }
-
-    .stat-card {
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 24px;
-      border: 1px solid rgba(0, 0, 0, 0.04);
-      box-shadow: var(--card-shadow);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 140px;
-      opacity: 0;
-      transform: translateY(30px);
-    }
-
-    .hero-section.active-section .stat-card {
-      animation: slideUpFade 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-    }
-
-    .hero-section.active-section .stat-card:nth-child(1) { animation-delay: 0.2s; }
-    .hero-section.active-section .stat-card:nth-child(2) { animation-delay: 0.3s; }
-    .hero-section.active-section .stat-card:nth-child(3) { animation-delay: 0.4s; }
-    .hero-section.active-section .stat-card:nth-child(4) { animation-delay: 0.5s; }
-    .hero-section.active-section .stat-card:nth-child(5) { animation-delay: 0.6s; }
-    .hero-section.active-section .stat-card:nth-child(6) { animation-delay: 0.7s; }
-    .hero-section.active-section .stat-card:nth-child(7) { animation-delay: 0.8s; }
-    .hero-section.active-section .stat-card:nth-child(8) { animation-delay: 0.9s; }
-
-    .stat-card .card-title {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .stat-card .card-value {
-      font-family: var(--font-outfit);
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-top: 8px;
-      letter-spacing: -0.02em;
-    }
-
-    .stat-card.good {
-      border-left: 5px solid var(--color-green);
-    }
-    .stat-card.good .card-value {
-      color: var(--color-green);
-    }
-
-    .stat-card.qc-card {
-      align-items: flex-start;
-      grid-column: span 2;
-    }
-
-    .qc-badge-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 8px;
-    }
-
-    .qc-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background-color: var(--color-green-light);
-      color: var(--color-green);
-      padding: 10px 24px;
-      border-radius: 100px;
-      font-size: 1.2rem;
-      font-weight: 800;
-      font-family: var(--font-outfit);
-      border: 1px solid rgba(52, 199, 89, 0.15);
-    }
-
-    .qc-badge svg {
-      width: 22px;
-      height: 22px;
-      stroke: var(--color-green);
-      stroke-width: 3.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      fill: none;
-      stroke-dasharray: 20;
-      stroke-dashoffset: 20;
-      animation: drawCheck 0.5s ease-out 1.2s forwards;
-    }
-
-    .scroll-indicator {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      opacity: 0;
-      animation: fadeIn 1s ease 1s forwards;
-    }
-
-    .scroll-indicator svg {
-      animation: bounce 2s infinite;
-    }
-
-    /* SECTION 2 - SLIDESHOW */
-    .slide-section {
-      overflow: hidden;
-      background-color: #000000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .slide-bg {
+    .export-menu {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      opacity: 0;
-      transform: scale(1.05) translateY(20px);
-      filter: blur(10px);
-      transition: opacity 1s cubic-bezier(0.25, 1, 0.5, 1),
-                  transform 1s cubic-bezier(0.25, 1, 0.5, 1),
-                  filter 1s cubic-bezier(0.25, 1, 0.5, 1);
-      z-index: 1;
-      background-color: #000000;
-    }
-
-    .slide-section.active-section .slide-bg {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-      filter: blur(0);
-    }
-
-    .slide-section.active-section.ken-burns .slide-bg {
-      animation: kenBurnsEffect 10s linear infinite alternate;
-    }
-
-    /* FULL-SCREEN GALLERY OVERLAY */
-    .gallery-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(255, 255, 255, 0.96);
-      z-index: 1000;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 170px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(22, 56, 94, 0.14);
+      padding: 6px;
       display: flex;
       flex-direction: column;
-      padding: 60px;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.95);
-      transition: opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-                  transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      gap: 4px;
+      z-index: 20;
     }
 
-    .gallery-overlay.active {
-      opacity: 1;
-      pointer-events: auto;
-      transform: scale(1);
-    }
-
-    .gallery-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 40px;
-    }
-
-    .gallery-header h3 {
-      font-family: var(--font-outfit);
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .close-gallery-btn {
-      background: none;
+    .export-menu button {
+      text-align: left;
       border: none;
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: #f1f2f4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: #fff;
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: #123a67;
+      font-weight: 700;
       cursor: pointer;
-      color: var(--text-main);
-      transition: all 0.3s ease;
+      font-family: inherit;
+      font-size: 12px;
     }
 
-    .close-gallery-btn:hover {
-      background: var(--text-main);
-      color: #ffffff;
-      transform: rotate(90deg);
+    .export-menu button:hover {
+      background: #f3f8ff;
     }
 
-    .close-gallery-btn svg {
-      width: 24px;
-      height: 24px;
-      fill: currentColor;
+    .controls input:focus,
+    .controls select:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px #dbe7ff;
     }
 
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
+    .wrap {
+      padding: 16px;
       flex: 1;
-      overflow-y: auto;
-      padding-bottom: 20px;
-    }
-
-    .gallery-overlay.active .flow-step-card {
-      animation: flowCardEntrance 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      opacity: 0;
-    }
-
-    .gallery-overlay.active .flow-connector {
-      animation: fadeIn 0.6s ease forwards;
-      opacity: 0;
-    }
-
-    /* Cascade animation delays for flowchart items */
-    /* Cascade animation delays for flowchart items in rows */
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-step-card:nth-child(1) { animation-delay: 0.05s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-connector:nth-child(2) { animation-delay: 0.1s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-step-card:nth-child(3) { animation-delay: 0.15s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-connector:nth-child(4) { animation-delay: 0.2s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-step-card:nth-child(5) { animation-delay: 0.25s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-connector:nth-child(6) { animation-delay: 0.3s; }
-    .gallery-overlay.active .flowchart-row:nth-child(1) .flow-step-card:nth-child(7) { animation-delay: 0.35s; }
-
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-step-card:nth-child(1) { animation-delay: 0.4s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-connector:nth-child(2) { animation-delay: 0.45s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-step-card:nth-child(3) { animation-delay: 0.5s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-connector:nth-child(4) { animation-delay: 0.55s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-step-card:nth-child(5) { animation-delay: 0.6s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-connector:nth-child(6) { animation-delay: 0.65s; }
-    .gallery-overlay.active .flowchart-row:nth-child(2) .flow-step-card:nth-child(7) { animation-delay: 0.7s; }
-
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-step-card:nth-child(1) { animation-delay: 0.75s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-connector:nth-child(2) { animation-delay: 0.8s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-step-card:nth-child(3) { animation-delay: 0.85s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-connector:nth-child(4) { animation-delay: 0.9s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-step-card:nth-child(5) { animation-delay: 0.95s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-connector:nth-child(6) { animation-delay: 1.0s; }
-    .gallery-overlay.active .flowchart-row:nth-child(3) .flow-step-card:nth-child(7) { animation-delay: 1.05s; }
-
-    /* UI CONTROLS */
-    .presentation-controls {
-      position: fixed;
-      bottom: 40px;
-      left: 50%;
-      transform: translateX(-50%);
+      min-width: 0;
+      min-height: 0;
       display: flex;
-      align-items: center;
-      gap: 16px;
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 10px 24px;
-      border-radius: 100px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.5s ease;
+      flex-direction: column;
     }
 
-    .presentation-controls.visible {
-      opacity: 1;
-      pointer-events: auto;
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
-    .control-btn {
-      background: none;
-      border: none;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
       cursor: pointer;
-      color: #ffffff;
-      transition: background 0.3s ease, transform 0.2s ease;
+      transition: all 0.2s ease;
     }
 
-    .control-btn:hover {
-      background: rgba(255, 255, 255, 0.15);
-      transform: scale(1.05);
+    .pill:hover {
+      border-color: #b9caef;
+      transform: translateY(-1px);
     }
 
-    .control-btn:active {
-      transform: scale(0.95);
+    .pill.active {
+      border-color: var(--brand);
+      background: #edf3ff;
     }
 
-    .control-btn svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
-    }
-
-    .slide-counter {
-      color: #ffffff;
-      font-family: var(--font-outfit);
+    .pill b {
+      color: var(--text);
       font-size: 1rem;
-      font-weight: 600;
-      padding: 0 10px;
-      min-width: 60px;
-      text-align: center;
-      border-right: 1px solid rgba(255, 255, 255, 0.2);
-      margin-right: 4px;
     }
 
-    /* VERTICAL PROGRESS DOTS */
-    .vertical-progress {
-      position: fixed;
-      right: 40px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      z-index: 100;
+    .table-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
     }
 
-    .progress-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background-color: rgba(0, 0, 0, 0.15);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      cursor: pointer;
-      transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    .presentation-controls.visible ~ .vertical-progress .progress-dot {
-      background-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .progress-dot.active {
-      background-color: var(--text-main);
-      transform: scale(1.4);
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .presentation-controls.visible ~ .vertical-progress .progress-dot.active {
-      background-color: #ffffff;
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
-    }
-
-    /* PROCESS SUMMARY TABLE SLIDE */
-    .table-slide-content {
+    table {
       width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 60px;
-      background: radial-gradient(circle at 95% 5%, rgba(248, 249, 250, 0.9) 0%, #ffffff 100%);
-      color: var(--text-main);
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    .hide-branch .col-branch,
+    .hide-branch .col-zone {
+      display: none;
+    }
+
+    .hide-oos .col-oos-count {
+      display: none;
+    }
+
+
+    th {
+      background: #f7faff;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #516086;
+      position: sticky;
+      top: 0;
       z-index: 2;
     }
 
-    .table-slide-content h2 {
-      font-family: var(--font-outfit);
-      font-size: 2.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 30px;
-      opacity: 0;
-      transform: translateY(20px);
-      color: var(--text-main);
+    tr:hover td {
+      background: #f9fbff;
     }
 
-    .slide-section.active-section .table-slide-content h2 {
-      animation: slideUpFade 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    tr.row-out td { background: #ffebee; }
+    tr.row-low td { background: #fff7ea; }
+    tr.row-ok td { background: #eefaf0; }
+    tr.row-excess td { background: #eaf4ff; }
+
+    .status {
+      display: inline-block;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid;
     }
 
-    .table-card {
-      width: 100%;
-      max-width: 900px;
-      background: #ffffff;
-      border: 1px solid rgba(0, 0, 0, 0.04);
-      border-radius: 24px;
-      padding: 30px;
-      box-shadow: var(--card-shadow);
-      opacity: 0;
-      transform: translateY(40px);
-    }
-
-    .slide-section.active-section .table-card {
-      animation: slideUpFade 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards 0.2s;
-    }
-
-    .process-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    .process-table th {
-      font-family: var(--font-outfit);
-      font-size: 1rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      border-bottom: 1.5px solid rgba(0, 0, 0, 0.08);
-      padding: 16px 20px;
-      background: none;
-      position: static;
-    }
-
-    .process-table td {
-      padding: 16px 20px;
-      font-size: 1.05rem;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-      color: var(--text-main);
-    }
-
-    .process-table tr:hover td {
-      background: rgba(0, 0, 0, 0.015);
-    }
-
-    .process-table .duration-col {
-      font-family: var(--font-outfit);
-      font-weight: 700;
-      color: var(--color-green);
-    }
-
-    .process-table .total-row td {
-      border-top: 1.5px solid rgba(0, 0, 0, 0.08);
-      border-bottom: none;
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-
-    .process-table .total-row .total-label {
-      font-family: var(--font-outfit);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-main);
-    }
-
-    .process-table .total-row .total-value {
-      font-family: var(--font-outfit);
-      color: var(--color-green);
-      font-size: 1.25rem;
-    }
-
-    .flowchart-grid-container {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      width: 100%;
-      max-width: 1200px;
-      margin: auto;
-    }
-
-    .flowchart-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      gap: 12px;
-    }
-
-    .flow-step-card {
-      background: #ffffff;
-      border: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: var(--card-shadow);
-      border-radius: 16px;
-      padding: 12px;
-      width: calc((100% - 100px) / 4);
-      max-width: 240px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex-shrink: 0;
+    .out { color: var(--out); background: #ffebee; border-color: #ffcdd2; }
+    .low { color: var(--low); background: #fff3e0; border-color: #ffe0b2; }
+    .ok { color: var(--ok); background: #e8f5e9; border-color: #c8e6c9; }
+    .excess { color: var(--excess); background: #e5e5f5; border-color: #c5bee7; }
+    
+    .table-box tr.clickable {
       cursor: pointer;
-      transition: transform 0.3s ease, border-color 0.3s ease;
     }
 
-    .flow-step-card:hover {
-      transform: translateY(-5px);
-      border-color: var(--text-main);
+    .drilldown-header {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 14px;
     }
 
-    .flow-step-num {
-      background: var(--bg-secondary);
-      color: var(--text-muted);
-      font-family: var(--font-outfit);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      align-self: flex-start;
+    .drilldown-header.active {
+      display: flex;
     }
 
-    .flow-step-image {
-      width: 100%;
-      height: 110px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(0, 0, 0, 0.04);
-    }
-
-    .flow-step-image img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .flow-step-name {
-      font-family: var(--font-outfit);
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-main);
-      line-height: 1.2;
-    }
-
-    .flow-connector {
-      color: var(--text-muted);
-      flex-shrink: 0;
+    .back-btn {
       display: flex;
       align-items: center;
-      justify-content: center;
-      animation: pulseArrow 2s infinite ease-in-out;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #f0f4f8;
+      border: 1px solid #c9d4ea;
+      border-radius: 8px;
+      color: var(--brand);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
     }
 
-    .flow-connector svg {
-      width: 24px;
-      height: 24px;
+    .back-btn:hover {
+      background: #e1e9f5;
     }
 
-    @keyframes pulseArrow {
-      0%, 100% { transform: translateX(0); opacity: 0.5; }
-      50% { transform: translateX(5px); opacity: 1; }
+    .drilldown-title {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.95rem;
     }
 
-    /* KEYFRAMES */
-    @keyframes slideUpFade {
-      from {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    .drilldown-title b {
+      color: var(--text);
     }
 
-    @keyframes flowCardEntrance {
-      from {
-        opacity: 0;
-        transform: translateY(50px) scale(0.85) rotate(-3deg);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1) rotate(0deg);
-      }
+    .drilldown-stats {
+      margin-left: auto;
+      display: flex;
+      gap: 20px;
+      padding-right: 8px;
     }
 
-    @keyframes slideRightFade {
-      from {
-        opacity: 0;
-        transform: translateX(-30px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
+    .drilldown-stat {
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    @keyframes drawCheck {
-      to {
-        stroke-dashoffset: 0;
-      }
+    .drilldown-stat b {
+      color: var(--text);
+      font-size: 1.05rem;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    
+    .muted {
+      color: var(--muted);
+      text-align: center;
+      padding: 18px;
     }
 
-    @keyframes bounce {
-      0%, 20%, 50%, 80%, 100% {
-        transform: translateY(0);
-      }
-      40% {
-        transform: translateY(-8px);
-      }
-      60% {
-        transform: translateY(-4px);
-      }
+    @media (max-width: 700px) {
+      .navbar { padding: 12px; }
+      .title { font-size: 1rem; }
+      .controls { width: 100%; justify-content: stretch; }
+      .controls input,
+      .controls select,
+      .btn { width: 100%; min-width: 0; }
+      th,
+      td { font-size: 0.84rem; padding: 10px 8px; }
     }
 
-    @keyframes fadeIn {
-      to {
-        opacity: 1;
+    @media print {
+      .navbar,
+      .summary {
+        display: none;
       }
-    }
-
-    @keyframes kenBurnsEffect {
-      0% {
-        transform: scale(1) translate(0, 0);
+      body {
+        background: #fff;
       }
-      100% {
-        transform: scale(1.08) translate(-1%, -0.5%);
-      }
-    }
-
-    /* RESPONSIVENESS */
-    @media (max-width: 1200px) {
-      .hero-section {
-        padding: 40px;
-      }
-      .hero-content-wrapper {
-        gap: 30px;
-      }
-      .master-sidebar {
-        width: 280px;
-      }
-      .master-image-container {
-        height: 320px;
-      }
-      .dashboard-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-      }
-      .stat-card.qc-card {
-        grid-column: span 2;
-      }
-      .gallery-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-
-    @media (max-width: 900px) {
-      .hero-content-wrapper {
-        flex-direction: column;
-        align-items: center;
-        overflow-y: auto;
-      }
-      .master-sidebar {
-        width: 100%;
-        max-width: 400px;
-      }
-      .master-image-container {
-        height: 280px;
-      }
-      .info-column h1 {
-        text-align: center;
-        font-size: 2.2rem;
-        margin-top: 20px;
-      }
-      .hero-section {
-        overflow-y: auto;
-        height: auto;
-        min-height: 100vh;
-      }
-      .gallery-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media (max-width: 600px) {
-      .hero-section {
-        padding: 24px 16px;
-      }
-      .dashboard-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-      }
-      .stat-card.qc-card {
-        grid-column: span 1;
-      }
-      .gallery-grid {
-        grid-template-columns: 1fr;
-      }
-      .vertical-progress {
-        right: 16px;
-      }
-      .presentation-controls {
-        bottom: 24px;
-        width: calc(100% - 32px);
-        justify-content: space-between;
+      .table-box {
+        border: none;
       }
     }
   </style>
 </head>
 <body>
-
-  <div class="presentation-container" id="presentationContainer">
-    
-    <!-- SECTION 1: HERO SUMMARY -->
-    <section class="hero-section active-section" id="section-0">
-      
-      <div class="hero-content-wrapper">
-        <!-- Left: Master info & thumbnail list -->
-        <div class="master-sidebar">
-          <div class="master-image-container" onclick="openGallery()" title="Click to view all report images">
-            <img src="images/Master.jpg" alt="Master Suryakala" onerror="this.src='https://placehold.co/300x380/e0e0e0/808080?text=Master'">
-          </div>
-          <div class="preview-strip-section">
-            <div class="preview-thumbnails">
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture2.jpg')" title="Slide 1"><img src="images/Picture2.jpg" alt="Report 1"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture3.jpg')" title="Slide 2"><img src="images/Picture3.jpg" alt="Report 2"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture4.jpg')" title="Slide 3"><img src="images/Picture4.jpg" alt="Report 3"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture5.jpg')" title="Slide 4"><img src="images/Picture5.jpg" alt="Report 4"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture6.jpg')" title="Slide 5"><img src="images/Picture6.jpg" alt="Report 5"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture7.jpg')" title="Slide 6"><img src="images/Picture7.jpg" alt="Report 6"></div>
-              <div class="thumb-item" onclick="changeMasterImage('images/Picture8.jpg')" title="Slide 7"><img src="images/Picture8.jpg" alt="Report 7"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: Information -->
-        <div class="info-column">
-          <h1>SURYAKALA</h1>
-          <div class="dashboard-grid">
-            <div class="stat-card">
-              <span class="card-title">Total Set</span>
-              <span class="card-value">0.5 set</span>
-            </div>
-            <div class="stat-card">
-              <span class="card-title">Ideal Yield</span>
-              <span class="card-value">9.500 kgs</span>
-            </div>
-            <div class="stat-card good">
-              <span class="card-title">Actual Yield</span>
-              <span class="card-value">10.060 kgs</span>
-            </div>
-            <div class="stat-card good">
-              <span class="card-title">Difference</span>
-              <span class="card-value">+0.560 kgs<span style="font-size: 0.9rem; font-weight:500; display:block; color:var(--color-green);">Excess</span></span>
-            </div>
-            <div class="stat-card">
-              <span class="card-title">Prod Duration</span>
-              <span class="card-value" style="font-size: 1.6rem; margin-top: 14px;">01:50 Mins</span>
-              <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; display: block;">12:05 PM - 02:40 PM</span>
-            </div>
-            <div class="stat-card">
-              <span class="card-title">Total Manpower</span>
-              <span class="card-value" style="font-size: 1.4rem;">06 <span style="font-size: 0.8rem; color:var(--text-muted); font-weight:600; display:block;">Including Master</span></span>
-            </div>
-            <div class="stat-card qc-card">
-              <span class="card-title">QC Status</span>
-              <div class="qc-badge-row">
-                <div class="qc-badge">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M20 6L9 17L4 12" />
-                  </svg>
-                  QC Pass : Okay
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  <nav class="navbar">
+    <div style="display: flex; align-items: center;">
+      <div class="title">MM PRODUCT</div>
+      <div class="view-toggle">
+        <button id="productsViewBtn" class="active">Products</button>
+        <button id="branchesViewBtn">Branches</button>
       </div>
-
-      <div class="scroll-indicator" onclick="navigateToSection(1)">
-        <span>SCROLL DOWN FOR REPORT</span>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </div>
-    </section>
-
-    <!-- SECTION 2: SLIDESHOW SECTIONS -->
-    <section class="slide-section" id="section-1" data-slide-index="1">
-      <img data-src="images/Suryakala Report (2).png" class="slide-bg" alt="Suryakala Report (2)">
-    </section>
-    <section class="slide-section" id="section-2" data-slide-index="2">
-      <img data-src="images/Suryakala Report (3).png" class="slide-bg" alt="Suryakala Report (3)">
-    </section>
-    <section class="slide-section" id="section-3" data-slide-index="3">
-      <img data-src="images/Suryakala Report (4).png" class="slide-bg" alt="Suryakala Report (4)">
-    </section>
-    <section class="slide-section" id="section-4" data-slide-index="4">
-      <img data-src="images/Suryakala Report (5).png" class="slide-bg" alt="Suryakala Report (5)">
-    </section>
-    <section class="slide-section" id="section-5" data-slide-index="5">
-      <img data-src="images/Suryakala Report (6).png" class="slide-bg" alt="Suryakala Report (6)">
-    </section>
-    <section class="slide-section" id="section-6" data-slide-index="6">
-      <img data-src="images/Suryakala Report (7).png" class="slide-bg" alt="Suryakala Report (7)">
-    </section>
-    <section class="slide-section" id="section-7" data-slide-index="7">
-      <img data-src="images/Suryakala Report (8).png" class="slide-bg" alt="Suryakala Report (8)">
-    </section>
-
-    <section class="slide-section" id="section-8" data-slide-index="8">
-      <div class="table-slide-content">
-        <h2>Process Duration Summary</h2>
-        <div class="table-card">
-          <table class="process-table">
-            <thead>
-              <tr>
-                <th>Process</th>
-                <th>Start Time</th>
-                <th>End Time</th>
-                <th>Duration</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Dough Kneading</td>
-                <td>12:05 PM</td>
-                <td>12:08 PM</td>
-                <td class="duration-col">00:03 Mins</td>
-              </tr>
-              <tr>
-                <td>Dough Ball Making</td>
-                <td>12:12 PM</td>
-                <td>12:17 PM</td>
-                <td class="duration-col">00:05 Mins</td>
-              </tr>
-              <tr>
-                <td>Suryakala Shaping</td>
-                <td>12:19 PM</td>
-                <td>01:00 PM</td>
-                <td class="duration-col">00:41 Mins</td>
-              </tr>
-              <tr>
-                <td>Frying</td>
-                <td>01:55 PM</td>
-                <td>02:25 PM</td>
-                <td class="duration-col">00:30 Mins</td>
-              </tr>
-              <tr>
-                <td>Soaking</td>
-                <td>02:10 PM</td>
-                <td>02:35 PM</td>
-                <td class="duration-col">00:25 Mins</td>
-              </tr>
-              <tr class="total-row">
-                <td class="total-label" colspan="3">Total Active Duration</td>
-                <td class="total-value">104 Mins (01:44 Hrs)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- VERTICAL PROGRESS DOTS -->
-    <div class="vertical-progress" id="verticalProgress">
-      <div class="progress-dot active" onclick="navigateToSection(0)" title="Summary"></div>
-      <div class="progress-dot" onclick="navigateToSection(1)" title="Report Page 1"></div>
-      <div class="progress-dot" onclick="navigateToSection(2)" title="Report Page 2"></div>
-      <div class="progress-dot" onclick="navigateToSection(3)" title="Report Page 3"></div>
-      <div class="progress-dot" onclick="navigateToSection(4)" title="Report Page 4"></div>
-      <div class="progress-dot" onclick="navigateToSection(5)" title="Report Page 5"></div>
-      <div class="progress-dot" onclick="navigateToSection(6)" title="Report Page 6"></div>
-      <div class="progress-dot" onclick="navigateToSection(7)" title="Report Page 7"></div>
-      <div class="progress-dot" onclick="navigateToSection(8)" title="Process Duration Summary"></div>
     </div>
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Search" />
+      <select id="zoneFilter">
+        <option value="all">All Zones</option>
+      </select>
+      <select id="branchFilter">
+        <option value="all">All Branches</option>
+      </select>
+      <select id="variantFilter">
+        <option value="all">All Variants</option>
+      </select>
+      <select id="statusFilter">
+        <option value="all">All Stock</option>
+        <option value="out">Out Of Stock</option>
+        <option value="low">Low Stock</option>
+        <option value="ok">Correct Stock</option>
+        <option value="excess">Excess Stock</option>
+      </select>
+      <div class="export-actions">
+        <details class="export-dropdown" id="exportDropdown">
+          <summary class="btn export-trigger" title="Export">Export</summary>
+          <div class="export-menu">
+            <button type="button" data-export="excel">Export as Excel</button>
+            <button type="button" data-export="pdf">Export as PDF</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </nav>
 
-  </div>
-
-  <!-- GALLERY OVERLAY (FLOW CHART VIEW) -->
-  <div class="gallery-overlay" id="galleryOverlay">
-    <div class="gallery-header">
-      <h3>Production Flow Chart</h3>
-      <button class="close-gallery-btn" onclick="closeGallery()" title="Close Gallery">
-        <svg viewBox="0 0 24 24">
-          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-        </svg>
+  <main class="wrap">
+    <div id="drilldownHeader" class="drilldown-header">
+      <button class="back-btn" id="backBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back
       </button>
+      <div class="drilldown-title" id="drilldownTitle"></div>
+      <div class="drilldown-stats" id="drilldownStats"></div>
     </div>
-    <div class="flowchart-grid-container">
-      
-      <!-- Row 1 -->
-      <div class="flowchart-row">
-        <div class="flow-step-card" onclick="selectToMaster('images/Master.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Master.jpg" alt="Step 1">
-          </div>
-          <span class="flow-step-name">Master Chef</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture2.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture2.jpg" alt="Step 2">
-          </div>
-          <span class="flow-step-name">Production Team</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture3.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture3.jpg" alt="Step 3">
-          </div>
-          <span class="flow-step-name">Dough Kneading</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture4.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture4.jpg" alt="Step 4">
-          </div>
-          <span class="flow-step-name">Dough Ball Making</span>
-        </div>
-      </div>
-
-      <!-- Row 2 -->
-      <div class="flowchart-row">
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture5.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture5.jpg" alt="Step 5">
-          </div>
-          <span class="flow-step-name">Rolling Dough</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture6.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture6.jpg" alt="Step 6">
-          </div>
-          <span class="flow-step-name">Shaping Suryakala</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture7.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture7.jpg" alt="Step 7">
-          </div>
-          <span class="flow-step-name">Tray Arrangement</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture8.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture8.jpg" alt="Step 8">
-          </div>
-          <span class="flow-step-name">Deep Frying</span>
-        </div>
-      </div>
-
-      <!-- Row 3 -->
-      <div class="flowchart-row">
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture9.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture9.jpg" alt="Step 9">
-          </div>
-          <span class="flow-step-name">Temp Monitoring</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture10.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture10.jpg" alt="Step 10">
-          </div>
-          <span class="flow-step-name">Sugar Syrup Soaking</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture11.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture11.jpg" alt="Step 11">
-          </div>
-          <span class="flow-step-name">Batch Quality Check</span>
-        </div>
-
-        <div class="flow-connector">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </div>
-
-        <div class="flow-step-card" onclick="selectToMaster('images/Picture12.jpg')">
-          <div class="flow-step-image">
-            <img src="images/Picture12.jpg" alt="Step 12">
-          </div>
-          <span class="flow-step-name">Final Summary</span>
-        </div>
-      </div>
-
-    </div>
-  </div>
+    <section class="summary" id="summaryCards"></section>
+    <section class="table-box">
+      <table id="productTable">
+        <thead id="tableHead">
+          <tr>
+            <th>Sno</th>
+            <th class="col-branch">Branch</th>
+            <th>Product</th>
+            <th class="col-oos-count">OOS Branches</th>
+            <th>Code</th>
+            <th>Variant</th>
+            <th>Min</th>
+            <th>Max</th>
+            <th>Stock</th>
+            <th>Restock</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td class="muted" colspan="11">Loading data...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
 
   <script>
-    const container = document.getElementById("presentationContainer");
-    const sections = document.querySelectorAll("section");
-    const dots = document.querySelectorAll(".progress-dot");
-    const galleryOverlay = document.getElementById("galleryOverlay");
+    const API_URL = "https://script.google.com/macros/s/AKfycbzf2QDB9DLeCY2T6XHy7X4hM7phncWwd1wzonPcaIsAUa0a2Bhs-w7Fol73Pgd9t9gMfQ/exec";
 
-    let currentSectionIndex = 0;
-    const totalSections = sections.length;
-    const totalSlides = totalSections - 1;
+    const tableBody = document.getElementById("tableBody");
+    const tableHead = document.getElementById("tableHead");
+    const productTable = document.getElementById("productTable");
+    const summaryCards = document.getElementById("summaryCards");
+    const searchInput = document.getElementById("searchInput");
+    const zoneFilter = document.getElementById("zoneFilter");
+    const branchFilter = document.getElementById("branchFilter");
+    const variantFilter = document.getElementById("variantFilter");
+    const statusFilter = document.getElementById("statusFilter");
 
-    let isPlaying = false;
-    let autoplayTimer = null;
-    const autoplayDelay = 6000; // 6 seconds per slide
+    const exportDropdown = document.getElementById("exportDropdown");
+    const excelBtn = exportDropdown.querySelector('[data-export="excel"]');
+    const pdfBtn = exportDropdown.querySelector('[data-export="pdf"]');
 
-    // Intersection Observer to track active section
-    const observerOptions = {
-      root: container,
-      threshold: 0.6
-    };
+    const drilldownHeader = document.getElementById("drilldownHeader");
+    const drilldownTitle = document.getElementById("drilldownTitle");
+    const drilldownStats = document.getElementById("drilldownStats");
+    const backBtn = document.getElementById("backBtn");
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const index = parseInt(entry.target.id.split("-")[1]);
-          updateActiveState(index);
+    const productsViewBtn = document.getElementById("productsViewBtn");
+    const branchesViewBtn = document.getElementById("branchesViewBtn");
+
+    let products = [];
+    let selectedProductKey = null;
+    let selectedProductName = "";
+    let currentView = "products"; // "products" or "branches"
+    let isEditMode = false;
+
+
+    function getProductKey(item) {
+      const code = String(item.Code ?? "").trim();
+      const fallbackKey = `${String(item.Product ?? "").trim()}|${String(item.Variant ?? "").trim()}`;
+      return code || fallbackKey;
+    }
+
+    function getStatus(item) {
+      const stock = Number(item.Stock) || 0;
+      const min = Number(item.Min) || 0;
+      const max = Number(item.Max) || 0;
+
+      if (stock === 0) return { key: "out", label: "Out Of Stock" };
+      if (stock < min) return { key: "low", label: "Low Stock" };
+      if (stock >= min && stock <= max) return { key: "ok", label: "Correct Stock" };
+      return { key: "excess", label: "Excess Stock" };
+    }
+
+    function getStockValue(item) {
+      const raw = item?.Stock;
+      if (raw === null || raw === undefined || String(raw).trim() === "") return 0;
+      const parsed = Number(raw);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function getNumberValue(value) {
+      const raw = value;
+      if (raw === null || raw === undefined || String(raw).trim() === "") return 0;
+      const parsed = Number(raw);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function consolidateByCode(list) {
+      const grouped = new Map();
+      list.forEach((item) => {
+        const code = String(item.Code ?? "").trim();
+        const fallbackKey = `${String(item.Product ?? "").trim()}|${String(item.Variant ?? "").trim()}`;
+        const key = code || fallbackKey;
+
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            ...item,
+            Min: 0,
+            Max: 0,
+            Stock: 0,
+            RestockSum: 0,
+            OOSCount: 0
+          });
+        }
+
+        const merged = grouped.get(key);
+        merged.Min += getNumberValue(item.Min);
+        merged.Max += getNumberValue(item.Max);
+        merged.Stock += getStockValue(item);
+        
+        const r = getRestockValue(item);
+        if (r !== "-") merged.RestockSum += r;
+
+        if (getStatus(item).key === "out") {
+          merged.OOSCount += 1;
         }
       });
-    }, observerOptions);
+      return [...grouped.values()];
+    }
 
-    sections.forEach(section => observer.observe(section));
-
-    function updateActiveState(index) {
-      currentSectionIndex = index;
-
-      // Reset all sections
-      sections.forEach(sec => {
-        sec.classList.remove("active-section");
-        sec.classList.remove("ken-burns");
-      });
-
-      // Reset all dots
-      dots.forEach(dot => dot.classList.remove("active"));
-
-      // Set current active section
-      const activeSection = sections[index];
-      activeSection.classList.add("active-section");
-
-      // Enable Ken Burns after the entrance transition finishes (approx 1s)
-      if (index > 0) {
-        setTimeout(() => {
-          if (currentSectionIndex === index) {
-            activeSection.classList.add("ken-burns");
-          }
-        }, 1000);
-      }
-
-      // Update dot indicators
-      if (dots[index]) {
-        dots[index].classList.add("active");
-      }
-
-      // Lazy load current & next slide
-      if (index > 0) {
-        lazyLoadImage(activeSection);
-        if (index < totalSections - 1) {
-          lazyLoadImage(sections[index + 1]);
+    function getBranchViewData() {
+      const baseData = getBaseFilteredData();
+      const branchesMap = new Map();
+      
+      baseData.forEach(item => {
+        const branchName = String(item.Branch ?? "").trim();
+        if (!branchName) return;
+        
+        if (!branchesMap.has(branchName)) {
+          branchesMap.set(branchName, {
+            Branch: branchName,
+            Zone: String(item.Zone ?? "").trim(),
+            TotalProducts: 0,
+            out: 0,
+            low: 0,
+            ok: 0,
+            excess: 0
+          });
         }
+        
+        const branchObj = branchesMap.get(branchName);
+        branchObj.TotalProducts += 1;
+        
+        const status = getStatus(item);
+        branchObj[status.key] += 1;
+      });
+      
+      let list = [...branchesMap.values()].sort((a, b) => a.Branch.localeCompare(b.Branch));
+      
+      const filter = statusFilter.value;
+      if (filter !== "all") {
+        list = list.filter(b => b[filter] > 0);
       }
+      return list;
     }
 
-    function lazyLoadImage(section) {
-      const img = section.querySelector("img[data-src]");
-      if (img) {
-        img.src = img.getAttribute("data-src");
-        img.removeAttribute("data-src");
-      }
+    function getBaseFilteredData() {
+      const query = searchInput.value.trim().toLowerCase();
+      const branch = branchFilter.value;
+      const variant = variantFilter.value;
+      const zone = zoneFilter.value;
+
+      return products.filter((item) => {
+        const itemBranch = String(item.Branch ?? "").trim();
+        const itemVariant = String(item.Variant ?? "").trim();
+        const itemZone = String(item.Zone ?? "").trim();
+        const searchTarget = [
+          item.Branch,
+          item.Product,
+          item.Code,
+          item.Variant,
+          item.Zone
+        ].join(" ").toLowerCase();
+
+        const matchQuery = !query || searchTarget.includes(query);
+        const matchBranch = branch === "all" || itemBranch === branch;
+        const matchVariant = variant === "all" || itemVariant === variant;
+        const matchZone = zone === "all" || itemZone === zone;
+        return matchQuery && matchBranch && matchVariant && matchZone;
+      });
     }
 
-    function navigateToSection(index) {
-      if (index >= 0 && index < totalSections) {
-        sections[index].scrollIntoView({ behavior: "smooth" });
-      }
-    }
 
-    function navigateNext() {
-      if (currentSectionIndex < totalSections - 1) {
-        navigateToSection(currentSectionIndex + 1);
-      } else if (isPlaying) {
-        // Loop back to summary
-        navigateToSection(0);
-      }
-    }
-
-    function navigatePrev() {
-      if (currentSectionIndex > 0) {
-        navigateToSection(currentSectionIndex - 1);
-      }
-    }
-
-    // Keyboard Arrow Control
-    document.addEventListener("keydown", (e) => {
-      if (galleryOverlay.classList.contains("active")) {
-        if (e.key === "Escape") closeGallery();
-        return;
+    function getTableFilteredData() {
+      const base = getBaseFilteredData();
+      const branch = branchFilter.value;
+      
+      let source;
+      if (branch === "all") {
+        if (selectedProductKey) {
+          source = base.filter(item => getProductKey(item) === selectedProductKey);
+        } else {
+          source = consolidateByCode(base);
+        }
+      } else {
+        source = base;
       }
       
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-        e.preventDefault();
-        navigateNext();
-      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        navigatePrev();
-      } else if (e.key === " ") { // Spacebar to play/pause
-        e.preventDefault();
-        togglePlay();
+      const filter = statusFilter.value;
+      const statusOrder = { out: 1, low: 2, excess: 3, ok: 4 };
+      const sortByStatus = (list) => [...list].sort((a, b) => {
+        const aKey = getStatus(a).key;
+        const bKey = getStatus(b).key;
+        const byStatus = (statusOrder[aKey] || 99) - (statusOrder[bKey] || 99);
+        if (byStatus !== 0) return byStatus;
+        return String(a.Product ?? "").localeCompare(String(b.Product ?? ""));
+      });
+
+      if (filter === "all") return sortByStatus(source);
+      return sortByStatus(source.filter((item) => getStatus(item).key === filter));
+    }
+
+    function renderVariantFilter(data) {
+      const variants = [...new Set(
+        data.map((item) => String(item.Variant ?? "").trim()).filter(Boolean)
+      )].sort();
+      const selected = variantFilter.value;
+      variantFilter.innerHTML =
+        '<option value="all">All Variants</option>' +
+        variants.map((v) => `<option value="${v}">${v}</option>`).join("");
+      variantFilter.value = variants.includes(selected) ? selected : "all";
+    }
+
+    function renderBranchFilter(data) {
+      const branches = [...new Set(
+        data.map((item) => String(item.Branch ?? "").trim()).filter(Boolean)
+      )].sort();
+      const selected = branchFilter.value;
+      branchFilter.innerHTML =
+        '<option value="all">All Branches</option>' +
+        branches.map((b) => `<option value="${b}">${b}</option>`).join("");
+      branchFilter.value = branches.includes(selected) ? selected : "all";
+    }
+
+    function renderZoneFilter(data) {
+      const zones = [...new Set(
+        data.map((item) => String(item.Zone ?? "").trim()).filter(Boolean)
+      )].sort();
+      const selected = zoneFilter.value;
+      zoneFilter.innerHTML =
+        '<option value="all">All Zones</option>' +
+        zones.map((z) => `<option value="${z}">${z}</option>`).join("");
+      zoneFilter.value = zones.includes(selected) ? selected : "all";
+    }
+
+
+    function renderSummary(list) {
+      const isDrilldown = branchFilter.value === "all" && !!selectedProductKey;
+      let counts;
+      let labelTotal = "Total Products";
+
+      if (isDrilldown) {
+        const branchItems = list.filter(item => getProductKey(item) === selectedProductKey);
+        counts = { all: branchItems.length, out: 0, low: 0, ok: 0, excess: 0 };
+        branchItems.forEach((item) => {
+          counts[getStatus(item).key] += 1;
+        });
+        labelTotal = "Total Branches";
+      } else {
+        const consolidated = consolidateByCode(list);
+        counts = { all: consolidated.length, out: 0, low: 0, ok: 0, excess: 0 };
+        consolidated.forEach((item) => {
+          counts[getStatus(item).key] += 1;
+        });
+      }
+      const active = statusFilter.value;
+
+      summaryCards.innerHTML = `
+        <div class="pill ${active === "all" ? "active" : ""}" data-filter="all"><b>${counts.all}</b><br/>${labelTotal}</div>
+        <div class="pill ${active === "out" ? "active" : ""}" data-filter="out"><b>${counts.out}</b><br/>Out Of Stock</div>
+        <div class="pill ${active === "low" ? "active" : ""}" data-filter="low"><b>${counts.low}</b><br/>Low Stock</div>
+        <div class="pill ${active === "ok" ? "active" : ""}" data-filter="ok"><b>${counts.ok}</b><br/>Correct Stock</div>
+        <div class="pill ${active === "excess" ? "active" : ""}" data-filter="excess"><b>${counts.excess}</b><br/>Excess Stock</div>
+      `;
+
+      summaryCards.querySelectorAll(".pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          statusFilter.value = pill.dataset.filter;
+          renderTable();
+        });
+      });
+    }
+
+    function getTableColspan() {
+      let cols = 13;
+      if (productTable.classList.contains("hide-branch")) cols -= 2;
+      if (productTable.classList.contains("hide-oos")) cols--;
+      return cols;
+    }
+
+    function getRestockValue(item) {
+      if (item.RestockSum !== undefined) return item.RestockSum;
+      const status = getStatus(item);
+      if (status.key === "excess") return "-";
+      return (Number(item.Max) || 0) - getStockValue(item);
+    }
+
+    function renderTable() {
+      // Toggle filters visibility based on active view
+      zoneFilter.style.display = (currentView === "branches") ? "" : "none";
+      variantFilter.style.display = (currentView === "products") ? "" : "none";
+
+      const baseFiltered = getBaseFilteredData();
+      renderSummary(baseFiltered);
+      
+      if (currentView === "branches") {
+        drilldownHeader.classList.remove("active");
+        productTable.classList.remove("hide-branch");
+        productTable.classList.remove("hide-oos");
+
+        tableHead.innerHTML = `
+          <tr>
+            <th>Sno</th>
+            <th>Branch</th>
+            <th>Zone</th>
+            <th>Total Products</th>
+            <th style="color: var(--out);">Out Of Stock</th>
+            <th style="color: var(--low);">Low Stock</th>
+            <th style="color: var(--ok);">Correct Stock</th>
+            <th style="color: var(--excess);">Excess Stock</th>
+          </tr>
+        `;
+
+        const branchData = getBranchViewData();
+        if (!branchData.length) {
+          tableBody.innerHTML = `<tr><td class="muted" colspan="8">No matching branches found.</td></tr>`;
+          return;
+        }
+
+        tableBody.innerHTML = branchData.map((b, index) => {
+          return `
+            <tr class="clickable branch-row" data-branch="${b.Branch}">
+              <td>${index + 1}</td>
+              <td><b>${b.Branch}</b></td>
+              <td>${b.Zone || "-"}</td>
+              <td class="col-count-all" style="cursor: pointer;">${b.TotalProducts}</td>
+              <td class="col-count-out" style="font-weight: bold; color: ${b.out > 0 ? 'var(--out)' : 'inherit'}; cursor: pointer;">${b.out}</td>
+              <td class="col-count-low" style="font-weight: bold; color: ${b.low > 0 ? 'var(--low)' : 'inherit'}; cursor: pointer;">${b.low}</td>
+              <td class="col-count-ok" style="font-weight: bold; color: ${b.ok > 0 ? 'var(--ok)' : 'inherit'}; cursor: pointer;">${b.ok}</td>
+              <td class="col-count-excess" style="font-weight: bold; color: ${b.excess > 0 ? 'var(--excess)' : 'inherit'}; cursor: pointer;">${b.excess}</td>
+            </tr>
+          `;
+        }).join("");
+        return;
+      }
+
+      // Products View
+      tableHead.innerHTML = `
+        <tr>
+          <th>Sno</th>
+          <th class="col-branch">Branch</th>
+          <th class="col-zone">Zone</th>
+          <th>Product</th>
+          <th class="col-oos-count">OOS Branches</th>
+          <th>Code</th>
+          <th>Variant</th>
+          <th>Min</th>
+          <th>Max</th>
+          <th>Stock</th>
+          <th>Restock</th>
+          <th>
+            Remarks
+            <button id="toggleEditBtn" class="btn" style="padding: 2px 6px; font-size: 0.75rem; margin-left: 6px;" onclick="toggleEditMode(event)">
+              ${isEditMode ? "Lock" : "Edit"}
+            </button>
+          </th>
+          <th>Status</th>
+        </tr>
+      `;
+
+      const filtered = getTableFilteredData();
+      
+      const isProductDrilldown = branchFilter.value === "all" && !!selectedProductKey;
+      const isBranchDrilldown = branchFilter.value !== "all";
+      const isConsolidated = branchFilter.value === "all" && !selectedProductKey;
+      productTable.classList.toggle("hide-branch", isConsolidated);
+      productTable.classList.toggle("hide-oos", !isConsolidated);
+      
+      if (isProductDrilldown || isBranchDrilldown) {
+        drilldownHeader.classList.add("active");
+        if (isProductDrilldown) {
+          let totalStock = 0;
+          let totalRestock = 0;
+          filtered.forEach(item => {
+            totalStock += getStockValue(item);
+            const r = getRestockValue(item);
+            if (r !== "-") totalRestock += Number(r) || 0;
+          });
+
+          drilldownTitle.innerHTML = `Showing branch details for: <b>${selectedProductName}</b>`;
+          drilldownStats.innerHTML = `
+            <div class="drilldown-stat">Total Stock: <b>${totalStock}</b></div>
+            <div class="drilldown-stat">Total Restock: <b>${totalRestock}</b></div>
+          `;
+        } else {
+          drilldownTitle.innerHTML = `Showing products for branch: <b>${branchFilter.value}</b>`;
+          drilldownStats.innerHTML = "";
+        }
+      } else {
+        drilldownHeader.classList.remove("active");
+      }
+
+      if (!filtered.length) {
+        tableBody.innerHTML = `<tr><td class="muted" colspan="${getTableColspan()}">No matching products found.</td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = filtered.map((item, index) => {
+        const status = getStatus(item);
+        const stockValue = getStockValue(item);
+        const restockValue = getRestockValue(item);
+        
+        return `
+          <tr class="row-${status.key} ${isConsolidated ? 'clickable' : ''}" 
+              data-key="${getProductKey(item)}" 
+              data-name="${item.Product ?? ''}">
+            <td>${index + 1}</td>
+            <td class="col-branch">${item.Branch ?? ""}</td>
+            <td class="col-zone">${item.Zone ?? ""}</td>
+            <td>${item.Product ?? ""}</td>
+            <td class="col-oos-count" style="font-weight: bold; color: ${item.OOSCount > 0 ? 'var(--out)' : 'inherit'}; cursor: pointer;">${item.OOSCount || 0}</td>
+            <td>${item.Code ?? ""}</td>
+            <td>${item.Variant ?? ""}</td>
+            <td>${item.Min ?? ""}</td>
+            <td>${item.Max ?? ""}</td>
+            <td>${stockValue}</td>
+            <td>${restockValue}</td>
+            <td onclick="event.stopPropagation();">
+              ${isEditMode ? `
+                <textarea class="remark-input" 
+                          data-code="${item.Code ?? ''}" 
+                          data-product="${item.Product ?? ''}" 
+                          data-variant="${item.Variant ?? ''}" 
+                          style="width: 100%; min-width: 120px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font-size: 0.88rem; font-family: inherit; resize: vertical; box-sizing: border-box; display: block;" 
+                          rows="2"
+                          onchange="updateRemark(this)">${item.Remarks ?? ''}</textarea>
+              ` : `
+                <span style="white-space: pre-wrap; word-break: break-word;">${item.Remarks ?? ''}</span>
+              `}
+            </td>
+            <td><span class="status ${status.key}">${status.label}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+    }
+
+    function exportExcel() {
+      try {
+        const query = searchInput.value.trim().toLowerCase();
+        const variant = variantFilter.value;
+        const baseForExport = products.filter((item) => {
+          const itemVariant = String(item.Variant ?? "").trim();
+          const searchTarget = [
+            item.Branch,
+            item.Product,
+            item.Code,
+            item.Variant
+          ].join(" ").toLowerCase();
+
+          const matchQuery = !query || searchTarget.includes(query);
+          const matchVariant = variant === "all" || itemVariant === variant;
+          return matchQuery && matchVariant;
+        });
+
+        // 1. Branchwise Restock
+        const branchRows = [];
+        baseForExport.forEach(item => {
+          let stock = getStockValue(item);
+          if (stock < 0) stock = 0; // Consider negative stock as 0
+          const min = getNumberValue(item.Min);
+          const max = getNumberValue(item.Max);
+          
+          if (stock >= max) return; // Do not consider excess/sufficient stock
+          
+          const restock = max - stock;
+          if (restock > 0) {
+            branchRows.push({
+              "Branch": item.Branch ?? "",
+              "Product": item.Product ?? "",
+              "Code": item.Code ?? "",
+              "Min": min,
+              "Max": max,
+              "Stock": stock,
+              "Restock": restock,
+              "Status": getStatus(item).label
+            });
+          }
+        });
+
+        // 2. Consolidate for Overall Restock (from baseForExport)
+        const overallGrouped = new Map();
+        baseForExport.forEach(item => {
+          const code = String(item.Code ?? "").trim();
+          const key = code || String(item.Product ?? "").trim();
+
+          if (!overallGrouped.has(key)) {
+            overallGrouped.set(key, {
+              "Product Name": item.Product,
+              "Code": item.Code,
+              "Stock": 0,
+              "Restock": 0,
+              "Remarks": ""
+            });
+          }
+
+          const merged = overallGrouped.get(key);
+          merged.Stock += getStockValue(item);
+          
+          let stock = getStockValue(item);
+          if (stock < 0) stock = 0;
+          const max = getNumberValue(item.Max);
+          if (stock < max) {
+            merged.Restock += (max - stock);
+          }
+
+          if (item.Remarks) {
+            const remarkStr = String(item.Remarks).trim();
+            if (remarkStr) {
+              const existingRemarks = merged.Remarks ? merged.Remarks.split("; ") : [];
+              if (!existingRemarks.includes(remarkStr)) {
+                existingRemarks.push(remarkStr);
+                merged.Remarks = existingRemarks.join("; ");
+              }
+            }
+          }
+        });
+        const overallRows = [...overallGrouped.values()].filter(row => row.Restock > 0);
+
+        // 3. Master Stock (Full Stock Branchwise)
+        const masterStockRows = baseForExport.map(item => ({
+          "Branch": item.Branch ?? "",
+          "Product": item.Product ?? "",
+          "Code": item.Code ?? "",
+          "Variant": item.Variant ?? "",
+          "Min": getNumberValue(item.Min),
+          "Max": getNumberValue(item.Max),
+          "Stock": getStockValue(item),
+          "Status": getStatus(item).label
+        }));
+
+        const wb = XLSX.utils.book_new();
+        
+        const wsOverall = XLSX.utils.json_to_sheet(overallRows.length ? overallRows : [{ Message: "No restock needed" }]);
+        XLSX.utils.book_append_sheet(wb, wsOverall, "Overall Restock");
+
+        const wsBranch = XLSX.utils.json_to_sheet(branchRows.length ? branchRows : [{ Message: "No restock needed" }]);
+        XLSX.utils.book_append_sheet(wb, wsBranch, "Branchwise Restock");
+
+        const wsMaster = XLSX.utils.json_to_sheet(masterStockRows.length ? masterStockRows : [{ Message: "No stock data" }]);
+        XLSX.utils.book_append_sheet(wb, wsMaster, "Master Stock");
+
+        XLSX.writeFile(wb, "Restock_Report.xlsx");
+      } catch (err) {
+        console.error("Excel export failed:", err);
+        alert("Failed to export Excel.");
+      }
+    }
+
+    function exportPdf() {
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape" });
+        const includeBranch = branchFilter.value !== "all";
+        const rows = getTableFilteredData().map((item, index) => {
+          const baseRow = [
+            index + 1,
+            item.Product ?? "",
+            item.Code ?? "",
+            item.Variant ?? "",
+            item.Min ?? "",
+            item.Max ?? "",
+            getStockValue(item),
+            getRestockValue(item),
+            getStatus(item).label
+          ];
+          return includeBranch ? [index + 1, item.Branch ?? "", ...baseRow.slice(1)] : baseRow;
+        });
+        const head = includeBranch
+          ? [["Sno", "Branch", "Product", "Code", "Variant", "Min", "Max", "Stock", "Restock", "Status"]]
+          : [["Sno", "Product", "Code", "Variant", "Min", "Max", "Stock", "Restock", "Status"]];
+        const emptyRow = includeBranch
+          ? [["No data available for selected filters", "", "", "", "", "", "", "", "", ""]]
+          : [["No data available for selected filters", "", "", "", "", "", "", "", ""]];
+        doc.setFontSize(13);
+        doc.text("Food Product Stock Report", 14, 12);
+        doc.autoTable({
+          startY: 16,
+          head,
+          body: rows.length ? rows : emptyRow,
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [30, 111, 217] },
+          theme: "grid"
+        });
+        doc.save("Food_Product_Stock_Report.pdf");
+      } catch (err) {
+        console.error("PDF export failed:", err);
+        alert("Failed to export PDF.");
+      }
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch(API_URL + "?type=MM");
+        const data = await res.json();
+        products = Array.isArray(data) ? data : [data];
+        renderZoneFilter(products);
+        renderBranchFilter(products);
+        renderVariantFilter(products);
+        renderTable();
+      } catch (error) {
+        tableBody.innerHTML = '<tr><td class="muted" colspan="12">Unable to load data from Apps Script.</td></tr>';
+      }
+    }
+
+    function clearDrilldown() {
+      selectedProductKey = null;
+      selectedProductName = "";
+      statusFilter.value = "all";
+      renderTable();
+    }
+
+    tableBody.addEventListener("click", (e) => {
+      // If clicking inside a remark input, do not trigger drilldown row click
+      if (e.target.classList.contains("remark-input")) {
+        return;
+      }
+      const row = e.target.closest("tr.clickable");
+      if (!row) return;
+      
+      if (currentView === "branches") {
+        const branchName = row.dataset.branch;
+        branchFilter.value = branchName;
+        currentView = "products";
+        productsViewBtn.classList.add("active");
+        branchesViewBtn.classList.remove("active");
+        zoneFilter.value = "all"; // Reset zone filter when leaving branch view
+        
+        if (e.target.classList.contains("col-count-out") || e.target.closest(".col-count-out")) {
+          statusFilter.value = "out";
+        } else if (e.target.classList.contains("col-count-low") || e.target.closest(".col-count-low")) {
+          statusFilter.value = "low";
+        } else if (e.target.classList.contains("col-count-ok") || e.target.closest(".col-count-ok")) {
+          statusFilter.value = "ok";
+        } else if (e.target.classList.contains("col-count-excess") || e.target.closest(".col-count-excess")) {
+          statusFilter.value = "excess";
+        } else {
+          statusFilter.value = "all";
+        }
+        
+        renderTable();
+      } else {
+        selectedProductKey = row.dataset.key;
+        selectedProductName = row.dataset.name;
+        
+        if (e.target.classList.contains("col-oos-count") || e.target.closest(".col-oos-count")) {
+          statusFilter.value = "out";
+        } else {
+          statusFilter.value = "all";
+        }
+        
+        renderTable();
       }
     });
 
-    // Touch Swiping Support
-    let touchStartY = 0;
-    let touchEndY = 0;
+    productsViewBtn.addEventListener("click", () => {
+      if (currentView === "products") return;
+      currentView = "products";
+      productsViewBtn.classList.add("active");
+      branchesViewBtn.classList.remove("active");
+      zoneFilter.value = "all"; // Reset zone filter
+      renderTable();
+    });
 
-    container.addEventListener("touchstart", (e) => {
-      touchStartY = e.changedTouches[0].screenY;
-    }, { passive: true });
+    branchesViewBtn.addEventListener("click", () => {
+      if (currentView === "branches") return;
+      currentView = "branches";
+      branchesViewBtn.classList.add("active");
+      productsViewBtn.classList.remove("active");
+      variantFilter.value = "all"; // Reset variant filter
+      clearDrilldown();
+    });
 
-    container.addEventListener("touchend", (e) => {
-      touchEndY = e.changedTouches[0].screenY;
-      handleSwipe();
-    }, { passive: true });
-
-    function handleSwipe() {
-      if (galleryOverlay.classList.contains("active")) return;
-      const swipeDistance = touchEndY - touchStartY;
-      const minSwipeDistance = 50;
-      if (swipeDistance < -minSwipeDistance) {
-        navigateNext();
-      } else if (swipeDistance > minSwipeDistance) {
-        navigatePrev();
-      }
-    }
-
-    // Autoplay Mechanics
-    function togglePlay() {
-      if (isPlaying) {
-        pauseAutoplay();
+    backBtn.addEventListener("click", () => {
+      if (branchFilter.value !== "all") {
+        branchFilter.value = "all";
+        currentView = "branches";
+        productsViewBtn.classList.remove("active");
+        branchesViewBtn.classList.add("active");
+        variantFilter.value = "all"; // Reset variant filter
+        renderTable();
       } else {
-        startAutoplay();
+        clearDrilldown();
+      }
+    });
+
+
+    searchInput.addEventListener("input", () => {
+      clearDrilldown();
+    });
+    
+    zoneFilter.addEventListener("change", () => {
+      clearDrilldown();
+    });
+
+    branchFilter.addEventListener("change", () => {
+      clearDrilldown();
+    });
+    
+    variantFilter.addEventListener("change", () => {
+      clearDrilldown();
+    });
+    
+    statusFilter.addEventListener("change", renderTable);
+    
+    excelBtn.addEventListener("click", () => {
+      exportExcel();
+      exportDropdown.open = false;
+    });
+    pdfBtn.addEventListener("click", () => {
+      exportPdf();
+      exportDropdown.open = false;
+    });
+
+    function toggleEditMode(event) {
+      if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+      isEditMode = !isEditMode;
+      renderTable();
+    }
+
+    async function updateRemark(input) {
+      const code = input.dataset.code;
+      const product = input.dataset.product;
+      const variant = input.dataset.variant;
+      const remark = input.value;
+
+      input.style.borderColor = "#f59e0b"; // saving status
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain"
+          },
+          body: JSON.stringify({
+            action: "updateRemark",
+            type: "MM",
+            code: code,
+            product: product,
+            variant: variant,
+            remark: remark
+          })
+        });
+        const result = await response.json();
+        if (result.status === "success") {
+          input.style.borderColor = "var(--ok)";
+          setTimeout(() => {
+            input.style.borderColor = "var(--line)";
+          }, 1500);
+
+          products.forEach(p => {
+            let match = false;
+            if (code) {
+              match = (String(p.Code ?? "").trim() === code.trim());
+            } else {
+              match = (String(p.Product ?? "").trim() === product.trim() && String(p.Variant ?? "").trim() === variant.trim());
+            }
+            if (match) {
+              p.Remarks = remark;
+            }
+          });
+        } else {
+          alert("Failed to save remark: " + result.message);
+          input.style.borderColor = "var(--out)";
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error saving remark.");
+        input.style.borderColor = "var(--out)";
       }
     }
 
-    // Wheel event hijacking to snap nicely
-    let isWheeling = false;
-    container.addEventListener("wheel", (e) => {
-      if (galleryOverlay.classList.contains("active")) return;
-      e.preventDefault();
-      if (isWheeling) return;
-      isWheeling = true;
-      
-      if (e.deltaY > 0) {
-        navigateNext();
-      } else {
-        navigatePrev();
-      }
+    loadData();
 
-      setTimeout(() => {
-        isWheeling = false;
-      }, 800); // match easing time
-    }, { passive: false });
-
-    function startAutoplay() {
-      isPlaying = true;
-      
-      autoplayTimer = setInterval(() => {
-        navigateNext();
-      }, autoplayDelay);
-    }
-
-    function pauseAutoplay() {
-      isPlaying = false;
-      
-      if (autoplayTimer) {
-        clearInterval(autoplayTimer);
-        autoplayTimer = null;
-      }
-    }
-
-    // Gallery Overlay Mechanics
-    function openGallery() {
-      galleryOverlay.classList.add("active");
-      pauseAutoplay();
-    }
-
-    function closeGallery() {
-      galleryOverlay.classList.remove("active");
-    }
-
-    function changeMasterImage(src) {
-      const masterImg = document.querySelector(".master-image-container img");
-      if (masterImg) {
-        masterImg.src = src;
-      }
-    }
-
-    function selectToMaster(src) {
-      changeMasterImage(src);
-      closeGallery();
-    }
   </script>
 </body>
 </html>
